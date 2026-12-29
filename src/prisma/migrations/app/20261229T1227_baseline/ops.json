@@ -1,0 +1,801 @@
+[
+	{
+		"id": "schema.public",
+		"label": "Create schema \"public\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres"
+		},
+		"precheck": [],
+		"execute": [
+			{
+				"description": "Create schema \"public\"",
+				"sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+				"params": []
+			}
+		],
+		"postcheck": []
+	},
+	{
+		"id": "table.config",
+		"label": "Create table \"config\"",
+		"summary": "Creates table \"config\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "config"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"config\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"config\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"config\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"config\"",
+				"sql": "CREATE TABLE \"public\".\"config\" (\n  \"key\" text NOT NULL,\n  \"value\" text NOT NULL,\n  PRIMARY KEY (\"key\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"config\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"config\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"config\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.course_role_selection_messages",
+		"label": "Create table \"course_role_selection_messages\"",
+		"summary": "Creates table \"course_role_selection_messages\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "course_role_selection_messages"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"course_role_selection_messages\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"course_role_selection_messages\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"course_role_selection_messages\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"course_role_selection_messages\"",
+				"sql": "CREATE TABLE \"public\".\"course_role_selection_messages\" (\n  \"injected_role_group_id\" text NOT NULL,\n  \"message_id\" text NOT NULL,\n  PRIMARY KEY (\"injected_role_group_id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"course_role_selection_messages\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": [
+					"\"public\".\"course_role_selection_messages\"",
+					"r",
+					"p"
+				],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"course_role_selection_messages\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.courses",
+		"label": "Create table \"courses\"",
+		"summary": "Creates table \"courses\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "courses"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"courses\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"courses\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"courses\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"courses\"",
+				"sql": "CREATE TABLE \"public\".\"courses\" (\n  \"acronym\" text NOT NULL,\n  \"channel_id\" text,\n  \"display_acronym\" text NOT NULL,\n  \"hide_channel\" bool DEFAULT false NOT NULL,\n  \"name\" text NOT NULL,\n  \"role_id\" text,\n  PRIMARY KEY (\"acronym\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"courses\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"courses\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"courses\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.degree_courses",
+		"label": "Create table \"degree_courses\"",
+		"summary": "Creates table \"degree_courses\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "degree_courses"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"degree_courses\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"degree_courses\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"degree_courses\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"degree_courses\"",
+				"sql": "CREATE TABLE \"public\".\"degree_courses\" (\n  \"announcements_feed_url\" text,\n  \"color\" text,\n  \"course_acronym\" text NOT NULL,\n  \"degree_fenix_id\" text NOT NULL,\n  \"feed_last_updated\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"id\" text NOT NULL,\n  \"semester\" int4 NOT NULL,\n  \"year\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"degree_courses\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"degree_courses\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"degree_courses\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.degrees",
+		"label": "Create table \"degrees\"",
+		"summary": "Creates table \"degrees\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "degrees"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"degrees\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"degrees\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"degrees\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"degrees\"",
+				"sql": "CREATE TABLE \"public\".\"degrees\" (\n  \"acronym\" text NOT NULL,\n  \"announcements_channel_id\" text,\n  \"course_selection_channel_id\" text,\n  \"degree_text_channel_id\" text,\n  \"degree_voice_channel_id\" text,\n  \"fenix_id\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"role_id\" text NOT NULL,\n  \"tier\" int4 NOT NULL,\n  PRIMARY KEY (\"fenix_id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"degrees\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"degrees\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"degrees\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.leaderboard_entries",
+		"label": "Create table \"leaderboard_entries\"",
+		"summary": "Creates table \"leaderboard_entries\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "leaderboard_entries"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"leaderboard_entries\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"leaderboard_entries\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"leaderboard_entries\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"leaderboard_entries\"",
+				"sql": "CREATE TABLE \"public\".\"leaderboard_entries\" (\n  \"character_count\" int4 NOT NULL,\n  \"user_id\" text NOT NULL,\n  PRIMARY KEY (\"user_id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"leaderboard_entries\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"leaderboard_entries\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"leaderboard_entries\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.polls",
+		"label": "Create table \"polls\"",
+		"summary": "Creates table \"polls\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "polls"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"polls\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"polls\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"polls\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"polls\"",
+				"sql": "CREATE TABLE \"public\".\"polls\" (\n  \"channel_id\" text NOT NULL,\n  \"cron\" text,\n  \"id\" text NOT NULL,\n  \"title\" text NOT NULL,\n  \"type\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"polls\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"polls\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"polls\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.role_group_options",
+		"label": "Create table \"role_group_options\"",
+		"summary": "Creates table \"role_group_options\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "role_group_options"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"role_group_options\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"role_group_options\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"role_group_options\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"role_group_options\"",
+				"sql": "CREATE TABLE \"public\".\"role_group_options\" (\n  \"description\" text NOT NULL,\n  \"emoji\" text,\n  \"label\" text NOT NULL,\n  \"role_group_id\" text NOT NULL,\n  \"value\" text NOT NULL,\n  PRIMARY KEY (\"value\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"role_group_options\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"role_group_options\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"role_group_options\""
+				}
+			}
+		]
+	},
+	{
+		"id": "table.role_groups",
+		"label": "Create table \"role_groups\"",
+		"summary": "Creates table \"role_groups\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "table",
+				"name": "role_groups"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure table \"role_groups\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"role_groups\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "table \"role_groups\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create table \"role_groups\"",
+				"sql": "CREATE TABLE \"public\".\"role_groups\" (\n  \"channel_id\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"max_values\" int4,\n  \"message\" text NOT NULL,\n  \"message_id\" text,\n  \"min_values\" int4,\n  \"mode\" text NOT NULL,\n  \"placeholder\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify table \"role_groups\" exists",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+				"params": ["\"public\".\"role_groups\"", "r", "p"],
+				"expectation": {
+					"expects": "present",
+					"object": "table \"role_groups\""
+				}
+			}
+		]
+	},
+	{
+		"id": "index.courses.courses_channel_id_key",
+		"label": "Create index \"courses_channel_id_key\" on \"courses\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "courses_channel_id_key",
+				"table": "courses"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"courses_channel_id_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"courses_channel_id_key\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"courses_channel_id_key\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"courses_channel_id_key\"",
+				"sql": "CREATE UNIQUE INDEX \"courses_channel_id_key\" ON \"public\".\"courses\" (\"channel_id\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"courses_channel_id_key\" exists on \"courses\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"courses_channel_id_key\"",
+					"i",
+					"I",
+					"\"public\".\"courses\"",
+					"btree",
+					"[\"channel_id\"]",
+					"[0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.courses.courses_display_acronym_key",
+		"label": "Create index \"courses_display_acronym_key\" on \"courses\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "courses_display_acronym_key",
+				"table": "courses"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"courses_display_acronym_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"courses_display_acronym_key\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"courses_display_acronym_key\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"courses_display_acronym_key\"",
+				"sql": "CREATE UNIQUE INDEX \"courses_display_acronym_key\" ON \"public\".\"courses\" (\"display_acronym\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"courses_display_acronym_key\" exists on \"courses\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"courses_display_acronym_key\"",
+					"i",
+					"I",
+					"\"public\".\"courses\"",
+					"btree",
+					"[\"display_acronym\"]",
+					"[0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.courses.courses_role_id_key",
+		"label": "Create index \"courses_role_id_key\" on \"courses\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "courses_role_id_key",
+				"table": "courses"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"courses_role_id_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"courses_role_id_key\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"courses_role_id_key\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"courses_role_id_key\"",
+				"sql": "CREATE UNIQUE INDEX \"courses_role_id_key\" ON \"public\".\"courses\" (\"role_id\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"courses_role_id_key\" exists on \"courses\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"courses_role_id_key\"",
+					"i",
+					"I",
+					"\"public\".\"courses\"",
+					"btree",
+					"[\"role_id\"]",
+					"[0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.degrees.degrees_acronym_key",
+		"label": "Create index \"degrees_acronym_key\" on \"degrees\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "degrees_acronym_key",
+				"table": "degrees"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"degrees_acronym_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"degrees_acronym_key\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"degrees_acronym_key\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"degrees_acronym_key\"",
+				"sql": "CREATE UNIQUE INDEX \"degrees_acronym_key\" ON \"public\".\"degrees\" (\"acronym\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"degrees_acronym_key\" exists on \"degrees\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"degrees_acronym_key\"",
+					"i",
+					"I",
+					"\"public\".\"degrees\"",
+					"btree",
+					"[\"acronym\"]",
+					"[0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "index.degrees.degrees_name_key",
+		"label": "Create index \"degrees_name_key\" on \"degrees\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "index",
+				"name": "degrees_name_key",
+				"table": "degrees"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure index \"degrees_name_key\" does not exist",
+				"sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+				"params": ["\"public\".\"degrees_name_key\""],
+				"expectation": {
+					"expects": "absent",
+					"object": "index \"degrees_name_key\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "create index \"degrees_name_key\"",
+				"sql": "CREATE UNIQUE INDEX \"degrees_name_key\" ON \"public\".\"degrees\" (\"name\")",
+				"params": []
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify index \"degrees_name_key\" exists on \"degrees\" with the planned definition",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+				"params": [
+					"\"public\".\"degrees_name_key\"",
+					"i",
+					"I",
+					"\"public\".\"degrees\"",
+					"btree",
+					"[\"name\"]",
+					"[0]"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.degree_courses.degree_courses_course_acronym_fkey",
+		"label": "Add foreign key \"degree_courses_course_acronym_fkey\" on \"degree_courses\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "degree_courses_course_acronym_fkey",
+				"table": "degree_courses"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"degree_courses_course_acronym_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": [
+					"degree_courses_course_acronym_fkey",
+					"public",
+					"\"public\".\"degree_courses\""
+				],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"degree_courses_course_acronym_fkey\" on \"degree_courses\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"degree_courses_course_acronym_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"degree_courses\"\nADD CONSTRAINT \"degree_courses_course_acronym_fkey\"\nFOREIGN KEY (\"course_acronym\")\nREFERENCES \"public\".\"courses\" (\"acronym\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"degree_courses_course_acronym_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"degree_courses_course_acronym_fkey",
+					"public",
+					"\"public\".\"degree_courses\"",
+					"f",
+					"[\"course_acronym\"]",
+					"\"public\".\"courses\"",
+					"[\"acronym\"]",
+					"c",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.degree_courses.degree_courses_degree_fenix_id_fkey",
+		"label": "Add foreign key \"degree_courses_degree_fenix_id_fkey\" on \"degree_courses\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "degree_courses_degree_fenix_id_fkey",
+				"table": "degree_courses"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"degree_courses_degree_fenix_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": [
+					"degree_courses_degree_fenix_id_fkey",
+					"public",
+					"\"public\".\"degree_courses\""
+				],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"degree_courses_degree_fenix_id_fkey\" on \"degree_courses\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"degree_courses_degree_fenix_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"degree_courses\"\nADD CONSTRAINT \"degree_courses_degree_fenix_id_fkey\"\nFOREIGN KEY (\"degree_fenix_id\")\nREFERENCES \"public\".\"degrees\" (\"fenix_id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"degree_courses_degree_fenix_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"degree_courses_degree_fenix_id_fkey",
+					"public",
+					"\"public\".\"degree_courses\"",
+					"f",
+					"[\"degree_fenix_id\"]",
+					"\"public\".\"degrees\"",
+					"[\"fenix_id\"]",
+					"c",
+					"c"
+				]
+			}
+		]
+	},
+	{
+		"id": "foreignKey.role_group_options.role_group_options_role_group_id_fkey",
+		"label": "Add foreign key \"role_group_options_role_group_id_fkey\" on \"role_group_options\"",
+		"operationClass": "additive",
+		"target": {
+			"id": "postgres",
+			"details": {
+				"schema": "public",
+				"objectType": "foreignKey",
+				"name": "role_group_options_role_group_id_fkey",
+				"table": "role_group_options"
+			}
+		},
+		"precheck": [
+			{
+				"description": "ensure FK \"role_group_options_role_group_id_fkey\" does not exist",
+				"sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+				"params": [
+					"role_group_options_role_group_id_fkey",
+					"public",
+					"\"public\".\"role_group_options\""
+				],
+				"expectation": {
+					"expects": "absent",
+					"object": "FK \"role_group_options_role_group_id_fkey\" on \"role_group_options\""
+				}
+			}
+		],
+		"execute": [
+			{
+				"description": "add FK \"role_group_options_role_group_id_fkey\"",
+				"sql": "ALTER TABLE \"public\".\"role_group_options\"\nADD CONSTRAINT \"role_group_options_role_group_id_fkey\"\nFOREIGN KEY (\"role_group_id\")\nREFERENCES \"public\".\"role_groups\" (\"id\")\nON DELETE CASCADE\nON UPDATE CASCADE"
+			}
+		],
+		"postcheck": [
+			{
+				"description": "verify FK \"role_group_options_role_group_id_fkey\" exists with the planned columns, referenced table and actions",
+				"sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+				"params": [
+					"role_group_options_role_group_id_fkey",
+					"public",
+					"\"public\".\"role_group_options\"",
+					"f",
+					"[\"role_group_id\"]",
+					"\"public\".\"role_groups\"",
+					"[\"id\"]",
+					"c",
+					"c"
+				]
+			}
+		]
+	}
+]

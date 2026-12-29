@@ -1,14 +1,7 @@
 import { CommandDescriptor } from "./../bot.d";
 // Controller for everything courses
 
-import {
-	PrismaClient,
-	RoleGroup,
-	RoleGroupOption,
-	DegreeCourse,
-	Course,
-} from "../prisma/generated/client";
-
+import { and, or } from "@prisma/orm-postgres/orm-client";
 import * as Discord from "discord.js";
 import * as Builders from "@discordjs/builders";
 
@@ -16,6 +9,13 @@ import * as fenix from "./fenix";
 import * as utils from "./utils";
 import { OrphanChannel } from "./courses.d";
 import logger from "../logger";
+import type {
+	DbClient,
+	RoleGroup,
+	RoleGroupOption,
+	DegreeCourseWithCourse,
+	RoleGroupWithOptions,
+} from "../db";
 
 export function provideCommands(): CommandDescriptor[] {
 	const cmd = new Builders.SlashCommandBuilder()
@@ -125,7 +125,7 @@ export function provideCommands(): CommandDescriptor[] {
 
 export async function handleCommand(
 	interaction: Discord.ChatInputCommandInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
 	if (!interaction.guild) return;
 
@@ -136,7 +136,7 @@ export async function handleCommand(
 		case "refresh-channels": {
 			try {
 				const orphanChannels = await refreshCourses(
-					prisma,
+					db,
 					interaction.guild,
 				);
 
@@ -179,8 +179,7 @@ export async function handleCommand(
 					);
 				}
 
-				await prisma.config.upsert({
-					where: { key: "courses:category_channels" },
+				await db.orm.public.Config.upsert({
 					update: {
 						value: categories.map((c) => c?.id || "").join(","),
 					},
@@ -218,9 +217,9 @@ export async function handleCommand(
 					interaction.options.getBoolean("delete-role", false) ??
 					true;
 
-				const course = await prisma.course.findUnique({
-					where: { displayAcronym: courseAcronym },
-				});
+				const course = await db.orm.public.Course.where({
+					displayAcronym: courseAcronym,
+				}).first();
 				if (!course) {
 					await interaction.editReply(
 						utils.XEmoji + `Course \`${courseAcronym}\` not found!`,
@@ -229,15 +228,18 @@ export async function handleCommand(
 				}
 
 				const exists = !course.hideChannel;
-				await prisma.course.update({
-					where: { displayAcronym: courseAcronym },
-					data: { hideChannel: exists },
+				await db.orm.public.Course.where({
+					displayAcronym: courseAcronym,
+				}).updateFirst({
+					hideChannel: exists,
 				});
 
 				if (exists) {
-					await prisma.course.update({
-						where: { displayAcronym: courseAcronym },
-						data: { roleId: null, channelId: null },
+					await db.orm.public.Course.where({
+						displayAcronym: courseAcronym,
+					}).updateFirst({
+						roleId: null,
+						channelId: null,
 					});
 					try {
 						const courseChannel =
@@ -279,7 +281,7 @@ export async function handleCommand(
 							`Course \`${course.name}\` is now hidden`,
 					);
 				} else {
-					await refreshCourses(prisma, interaction.guild);
+					await refreshCourses(db, interaction.guild);
 					logger.info(
 						{ course },
 						"Course channel is now being shown",
@@ -308,9 +310,9 @@ export async function handleCommand(
 					true,
 				);
 
-				const course = await prisma.course.findUnique({
-					where: { displayAcronym: oldAcronym },
-				});
+				const course = await db.orm.public.Course.where({
+					displayAcronym: oldAcronym,
+				}).first();
 				if (!course) {
 					await interaction.editReply(
 						utils.XEmoji + `Course \`${oldAcronym}\` not found!`,
@@ -318,9 +320,10 @@ export async function handleCommand(
 					return;
 				}
 
-				await prisma.course.update({
-					where: { displayAcronym: oldAcronym },
-					data: { displayAcronym: newAcronym },
+				await db.orm.public.Course.where({
+					displayAcronym: oldAcronym,
+				}).updateFirst({
+					displayAcronym: newAcronym,
 				});
 
 				try {
@@ -369,20 +372,16 @@ export async function handleCommand(
 		case "list-degrees-with-course": {
 			try {
 				const acronym = interaction.options.getString("acronym", true);
-				const degrees = await prisma.degree.findMany({
-					where: {
-						courses: {
-							some: {
-								course: {
-									OR: [
-										{ acronym: acronym },
-										{ displayAcronym: acronym },
-									],
-								},
-							},
-						},
-					},
-				});
+				const degrees = await db.orm.public.Degree.where((d) =>
+					d.courses.some((dc) =>
+						dc.course.every((c) =>
+							or(
+								c.acronym.eq(acronym),
+								c.displayAcronym.eq(acronym),
+							),
+						),
+					),
+				).all();
 
 				await interaction.editReply({
 					embeds: [
@@ -416,9 +415,9 @@ export async function handleCommand(
 				case "get": {
 					try {
 						const academicYear = (
-							await prisma.config.findUnique({
-								where: { key: "academic_year" },
-							})
+							await db.orm.public.Config.whereUnique({
+								key: "academic_year",
+							}).first()
 						)?.value;
 
 						if (academicYear) {
@@ -445,8 +444,7 @@ export async function handleCommand(
 							true,
 						);
 
-						await prisma.config.upsert({
-							where: { key: "academic_year" },
+						await db.orm.public.Config.upsert({
 							update: { value: academicYear },
 							create: {
 								key: "academic_year",
@@ -476,12 +474,12 @@ export async function handleCommand(
 }
 
 export async function importCoursesFromDegree(
-	prisma: PrismaClient,
+	db: DbClient,
 	degreeId: string,
 	force = false,
 ): Promise<void> {
 	const academicYear = (
-		await prisma.config.findUnique({ where: { key: "academic_year" } })
+		await db.orm.public.Config.whereUnique({ key: "academic_year" }).first()
 	)?.value;
 
 	if (!academicYear) {
@@ -500,37 +498,37 @@ export async function importCoursesFromDegree(
 		const idsToKeep = degreeCourses.map(
 			(course) => `${degreeId}-${course.acronym}`,
 		);
-		const deleteResult = await prisma.degreeCourse.deleteMany({
-			where: { degreeFenixId: degreeId, id: { notIn: idsToKeep } },
-		});
+		const deleteCount = await db.orm.public.DegreeCourse.where({
+			degreeFenixId: degreeId,
+		})
+			.where((dc) => dc.id.notIn(idsToKeep))
+			.deleteAndCount();
 
 		logger.info(
 			{ degreeId },
 			"Deleted %d orphan courses for degree",
-			deleteResult.count,
+			deleteCount,
 		);
 	}
 
 	for (const course of degreeCourses) {
-		const globalCourse = await prisma.course.findUnique({
-			where: { acronym: course.acronym },
-		});
+		const globalCourse = await db.orm.public.Course.whereUnique({
+			acronym: course.acronym,
+		}).first();
 
 		if (!globalCourse) {
 			// Create global course since it doesn't exist
 
-			await prisma.course.create({
-				data: {
-					acronym: course.acronym,
-					displayAcronym: course.acronym,
-					name: course.name,
-				},
+			await db.orm.public.Course.create({
+				acronym: course.acronym,
+				displayAcronym: course.acronym,
+				name: course.name,
 			});
 		}
 
 		logger.debug({ course, degreeId }, "Upserting degree course");
 
-		await prisma.degreeCourse.upsert({
+		await db.orm.public.DegreeCourse.upsert({
 			create: {
 				id: `${degreeId}-${course.acronym}`,
 				degreeFenixId: degreeId,
@@ -547,24 +545,21 @@ export async function importCoursesFromDegree(
 				semester: course.semester,
 				announcementsFeedUrl: course.announcementsFeedUrl,
 			},
-			where: {
-				id: `${degreeId}-${course.acronym}`,
-			},
 		});
 	}
 }
 
 export async function refreshCourses(
-	prisma: PrismaClient,
+	db: DbClient,
 	guild: Discord.Guild,
 ): Promise<OrphanChannel[]> {
 	const reason = "Course channels refresh";
 
 	const categoriesId = (
 		(
-			await prisma.config.findUnique({
-				where: { key: "courses:category_channels" },
-			})
+			await db.orm.public.Config.whereUnique({
+				key: "courses:category_channels",
+			}).first()
 		)?.value || ""
 	)
 		.split(",")
@@ -586,20 +581,13 @@ export async function refreshCourses(
 		categoriesChannels.find((v) => v.children.cache.size < 50);
 
 	// Get courses with associated degrees over tier 2
-	const courses = await prisma.course.findMany({
-		where: {
-			perDegreeImplementations: {
-				some: {
-					degree: {
-						tier: {
-							gte: 2,
-						},
-					},
-				},
-			},
-			hideChannel: false,
-		},
-	});
+	const courses = await db.orm.public.Course.where({ hideChannel: false })
+		.where((c) =>
+			c.perDegreeImplementations.some((dc) =>
+				dc.degree.every((d) => d.tier.gte(2)),
+			),
+		)
+		.all();
 	const channels = new Discord.Collection<
 		string,
 		Discord.GuildChannel
@@ -628,9 +616,10 @@ export async function refreshCourses(
 			await courseRole.setName(course.displayAcronym, reason);
 		}
 		if (course.roleId !== courseRole.id) {
-			await prisma.course.update({
-				where: { acronym: course.acronym },
-				data: { roleId: courseRole.id },
+			await db.orm.public.Course.where({
+				acronym: course.acronym,
+			}).updateFirst({
+				roleId: courseRole.id,
 			});
 		}
 
@@ -689,9 +678,10 @@ export async function refreshCourses(
 			}
 		}
 		if (course.channelId !== courseChannel.id) {
-			await prisma.course.update({
-				where: { acronym: course.acronym },
-				data: { channelId: courseChannel.id },
+			await db.orm.public.Course.where({
+				acronym: course.acronym,
+			}).updateFirst({
+				channelId: courseChannel.id,
 			});
 		}
 
@@ -702,26 +692,24 @@ export async function refreshCourses(
 }
 
 export async function generateRoleSelectionGroupsForCourseSelectionChannel(
-	prisma: PrismaClient,
+	db: DbClient,
 	channelId: Discord.Snowflake,
-): Promise<(RoleGroup & { options: RoleGroupOption[] })[]> {
-	const courses = await prisma.degreeCourse.findMany({
-		where: {
-			degree: {
-				courseSelectionChannelId: channelId,
-			},
-			course: {
-				hideChannel: false,
-				roleId: { not: null },
-			},
-		},
-		include: { course: true },
-	});
+): Promise<RoleGroupWithOptions[]> {
+	const courses = await db.orm.public.DegreeCourse.where((dc) =>
+		dc.degree.every((d) => d.courseSelectionChannelId.eq(channelId)),
+	)
+		.where((dc) =>
+			dc.course.every((c) =>
+				and(c.hideChannel.eq(false), c.roleId.isNotNull()),
+			),
+		)
+		.include("course")
+		.all();
 	courses.sort((a, b) =>
 		a.course.displayAcronym.localeCompare(b.course.displayAcronym),
 	);
 
-	const byYear: Record<string, (DegreeCourse & { course: Course })[]> = {};
+	const byYear: Record<string, DegreeCourseWithCourse[]> = {};
 	for (const course of courses) {
 		if (byYear[course.year] === undefined) {
 			byYear[course.year] = [];
@@ -750,11 +738,9 @@ export async function generateRoleSelectionGroupsForCourseSelectionChannel(
 						channelId,
 						messageId:
 							(
-								await prisma.courseRoleSelectionMessage.findFirst(
-									{
-										where: { injectedRoleGroupId: groupId },
-									},
-								)
+								await db.orm.public.CourseRoleSelectionMessage.where(
+									{ injectedRoleGroupId: groupId },
+								).first()
 							)?.messageId ?? null,
 						options: yearCourses.map((c) => ({
 							label: c.course.displayAcronym,
@@ -779,9 +765,9 @@ export async function generateRoleSelectionGroupsForCourseSelectionChannel(
 			channelId,
 			messageId:
 				(
-					await prisma.courseRoleSelectionMessage.findFirst({
-						where: { injectedRoleGroupId: groupId },
-					})
+					await db.orm.public.CourseRoleSelectionMessage.where({
+						injectedRoleGroupId: groupId,
+					}).first()
 				)?.messageId ?? null,
 			minValues: null,
 			maxValues: null,
@@ -810,16 +796,14 @@ export async function generateRoleSelectionGroupsForCourseSelectionChannel(
 }
 
 export async function getRoleSelectionGroupsForInjection(
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<
 	ReturnType<typeof generateRoleSelectionGroupsForCourseSelectionChannel>
 > {
 	const channelIds = (
-		await prisma.degree.findMany({
-			where: {
-				courseSelectionChannelId: { not: null },
-			},
-		})
+		await db.orm.public.Degree.where((d) =>
+			d.courseSelectionChannelId.isNotNull(),
+		).all()
 	).map((d) => d.courseSelectionChannelId as Discord.Snowflake);
 
 	const uniqueChannelIds = utils.removeDuplicatesFromArray(channelIds);
@@ -827,10 +811,7 @@ export async function getRoleSelectionGroupsForInjection(
 	return [
 		...(await Promise.all(
 			uniqueChannelIds.map((id) =>
-				generateRoleSelectionGroupsForCourseSelectionChannel(
-					prisma,
-					id,
-				),
+				generateRoleSelectionGroupsForCourseSelectionChannel(db, id),
 			),
 		)),
 	].flat();
@@ -840,22 +821,22 @@ export async function handleRemoveCourseSelectionRoles(
 	courseSelectionChannelId: Discord.Snowflake,
 	roles: Discord.GuildMemberRoleManager,
 	selection: string,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<number> {
-	const courses = await prisma.degreeCourse.findMany({
-		where: {
-			degree: {
-				courseSelectionChannelId,
-			},
-			course: {
-				hideChannel: false,
-				roleId: { not: null },
-			},
-			year: selection === "[all]" ? undefined : parseInt(selection),
-		},
+	const courses = await db.orm.public.DegreeCourse.where((dc) =>
+		dc.degree.every((d) =>
+			d.courseSelectionChannelId.eq(courseSelectionChannelId),
+		),
+	)
+		.where((dc) =>
+			dc.course.every((c) =>
+				and(c.hideChannel.eq(false), c.roleId.isNotNull()),
+			),
+		)
+		.where(selection === "[all]" ? {} : { year: parseInt(selection) })
 		// distinct: ["course.roleId"], // not supported by Prisma (yet?)
-		include: { course: true },
-	});
+		.include("course")
+		.all();
 
 	// duplicate removal is needed in case multiple degrees share a course selection channel
 	const rolesToRemove = utils

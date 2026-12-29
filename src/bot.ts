@@ -11,8 +11,6 @@ import Discord, {
 	Routes,
 } from "discord.js";
 import { REST } from "@discordjs/rest";
-import { PrismaClient } from "./prisma/generated/client";
-import { PrismaPg } from "@prisma/adapter-pg";
 
 import {
 	InteractionHandlers,
@@ -33,6 +31,7 @@ import * as degrees from "./modules/degrees";
 import * as courses from "./modules/courses";
 import * as rss from "./modules/rss";
 
+import { migrateDatabase, connectDb } from "./db";
 import logger from "./logger";
 
 for (const ev of [
@@ -55,10 +54,7 @@ export enum CommandPermission {
 	Admin,
 }
 
-const adapter = new PrismaPg({
-	connectionString: process.env.DATABASE_URL,
-});
-const prisma = new PrismaClient({ adapter });
+const db = connectDb();
 
 const client = new Client({
 	intents: [
@@ -99,16 +95,28 @@ let commandLogsChannel: Discord.TextChannel | undefined;
 
 const startupChores: Chore[] = [
 	{
+		summary: "Migrate database",
+		fn: async () => {
+			let migrations = await migrateDatabase();
+			if (migrations.length > 0) {
+				logger.info(
+					`Ran ${migrations.length} migration(s): ${migrations.join(", ")}`,
+				);
+			}
+		},
+		complete: "All migrations ran",
+	},
+	{
 		summary: "Schedule polls",
 		fn: async () => {
-			await polls.scheduleAllScheduledPolls(client, prisma);
+			await polls.scheduleAllScheduledPolls(client, db);
 		},
 		complete: "All polls scheduled",
 	},
 	{
 		summary: "Send role selection messages",
 		fn: async () => {
-			await roleSelection.sendRoleSelectionMessages(client, prisma);
+			await roleSelection.sendRoleSelectionMessages(client, db);
 		},
 		complete: "Role selection messages deployed",
 	},
@@ -219,7 +227,7 @@ const startupChores: Chore[] = [
 	{
 		summary: "Start RSS cron job",
 		fn: async () => {
-			rss.scheduleRSSFeedJob(prisma, client);
+			rss.scheduleRSSFeedJob(db, client);
 		},
 		complete: "Finished starting RSS cron job",
 	},
@@ -280,12 +288,12 @@ client.on("interactionCreate", async (interaction: Discord.Interaction) => {
 			if (interaction.isButton()) {
 				await buttonHandlers[prefix]?.(
 					interaction as Discord.ButtonInteraction,
-					prisma,
+					db,
 				);
 			} else if (interaction.isStringSelectMenu()) {
 				await menuHandlers[prefix]?.(
 					interaction as Discord.SelectMenuInteraction,
-					prisma,
+					db,
 				);
 			}
 		} else if (
@@ -302,12 +310,10 @@ client.on("interactionCreate", async (interaction: Discord.Interaction) => {
 				const perms: Discord.PermissionsBitField | undefined = (
 					interaction.member as Discord.GuildMember
 				)?.permissions;
-				if (
-					!(
-						perms &&
-						perms.has(Discord.PermissionFlagsBits.ManageGuild, true)
-					)
-				) {
+				if (!(
+					perms &&
+					perms.has(Discord.PermissionFlagsBits.ManageGuild, true)
+				)) {
 					await interaction.editReply("Permission denied.");
 					return;
 				}
@@ -327,10 +333,7 @@ client.on("interactionCreate", async (interaction: Discord.Interaction) => {
 			// TODO: the command was successful; that ruins the simplicity of the
 			// TODO: statement below vvvv, though :(
 
-			await commandHandlers[interaction.commandName]?.(
-				interaction,
-				prisma,
-			);
+			await commandHandlers[interaction.commandName]?.(interaction, db);
 		}
 	} catch (e) {
 		logger.error(e, "An error occurred while handling an interaction");
@@ -338,11 +341,11 @@ client.on("interactionCreate", async (interaction: Discord.Interaction) => {
 });
 
 client.on("messageCreate", async (message) => {
-	await galleryChannels.handleMessage(message, prisma);
+	await galleryChannels.handleMessage(message, db);
 });
 
 client.on("guildMemberAdd", async (member) => {
-	await welcome.handleGuildJoin(member, prisma);
+	await welcome.handleGuildJoin(member, db);
 });
 
 client.login(DISCORD_TOKEN);

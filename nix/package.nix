@@ -1,36 +1,16 @@
 {
-  fetchFromGitHub,
   fetchPnpmDeps,
   lib,
   makeWrapper,
   nodejs,
-  openssl,
+  pnpmBuildHook,
   pnpmConfigHook,
   pnpm_11,
-  prisma-engines_7,
-  rustPlatform,
   stdenvNoCC,
   ...
 }:
 let
   pnpm = pnpm_11;
-  prisma-engines' = prisma-engines_7.overrideAttrs (old: rec {
-    version = "7.10.0";
-    src = fetchFromGitHub {
-      owner = "prisma";
-      repo = "prisma-engines";
-      tag = version;
-      hash = "sha256-GRpfrAZrpAgW06v5IaY44JguA1fGyJJ3fxC+pCfg18c=";
-    };
-    cargoHash = "sha256-zLl2ErsCTXZVShPFLH94GLJ0q2FrMnfnecnfKD7VDL4=";
-
-    cargoDeps = rustPlatform.fetchCargoVendor {
-      inherit (old) pname;
-      inherit src version;
-      patches = old.cargoDeps.vendorStaging.patches or [ ];
-      hash = cargoHash;
-    };
-  });
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "ist-discord-bot";
@@ -51,6 +31,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     nodejs
     pnpm
     pnpmConfigHook
+    pnpmBuildHook
   ];
 
   pnpmDeps = fetchPnpmDeps {
@@ -60,22 +41,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       version
       src
       ;
-    fetcherVersion = 4;
-    hash = "sha256-yZrSUcJRN6XO2Xm1dd8LZxN9fG1SECweoOPXGNbp1aA=";
+    fetcherVersion = 5;
+    hash = "sha256-0LcgeQhmYnFqUM30cnAk85Z3QQc2O8qM4/A0+HTWK9I=";
   };
 
-  # Allow prisma-cli to find prisma-engines without having to download them
-  env.PRISMA_QUERY_ENGINE_LIBRARY = "${prisma-engines'}/lib/libquery_engine.node";
-  env.PRISMA_SCHEMA_ENGINE_BINARY = "${prisma-engines'}/bin/schema-engine";
-
-  buildPhase = ''
-    runHook preBuild
-
-    pnpm prisma:generate
-    pnpm build
-
-    runHook postBuild
-  '';
+  pnpmBuildScript = "build";
 
   installPhase = ''
     runHook preInstall
@@ -89,35 +59,18 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     mkdir -p "$packageOut"
     cp -r dist "$packageOut"
     cp -r node_modules "$packageOut"
-    mkdir -p "$packageOut/prisma"
-    cp src/prisma/schema.prisma "$packageOut/prisma"
-    cp -r src/prisma/migrations "$packageOut/prisma"
-    cp prisma.config.ts "$packageOut"
+    mkdir -p "$packageOut/src/prisma"
+    cp -r src/prisma/migrations "$packageOut/src/prisma"
 
-    # Run database migrations before starting ist-discord-bot.
-    # Add openssl to PATH since it is required for prisma to make SSL connections.
     # Force working directory to $packageOut because ist-discord-bot may assume paths are relative to it.
     makeWrapper "${lib.getExe nodejs}" "$out"/bin/ist-discord-bot \
       --set NODE_ENV production \
-      --set PRISMA_QUERY_ENGINE_LIBRARY "${prisma-engines'}/lib/libquery_engine.node" \
-      --set PRISMA_SCHEMA_ENGINE_BINARY "${prisma-engines'}/bin/schema-engine" \
-      --prefix PATH : ${
-        lib.makeBinPath [
-          openssl
-          nodejs
-        ]
-      } \
       --chdir "$packageOut" \
-      --run "$packageOut/node_modules/.bin/prisma migrate deploy --schema $packageOut/prisma/schema.prisma" \
       --add-flags "--enable-source-maps" \
       --add-flags "$packageOut"/dist/bot.js
 
     runHook postInstall
   '';
-
-  passthru = {
-    prisma-engines = prisma-engines';
-  };
 
   meta = {
     changelog = "https://github.com/ist-bot-team/ist-discord-bot/releases/tag/v${finalAttrs.version}";

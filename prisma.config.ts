@@ -1,9 +1,17 @@
-import path from "node:path";
-import { defineConfig } from "prisma/config";
+import { definePrismaConfig } from "prisma/config";
+import { defineConfig, postgres18, postgresDriver, prisma7Schema } from "@prisma/orm-postgres/config";
 
-export default defineConfig({
-  schema: path.join("src", "prisma", "schema.prisma"),
-  datasource: {
-    url: process.env.DATABASE_URL ?? '',
-  },
+export default definePrismaConfig({
+  orm: defineConfig({
+    contract: prisma7Schema("src/prisma/schema.prisma", {
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    }),
+    output: "src/prisma",
+    db: {
+      connection: process.env.DATABASE_URL ?? '',
+    },
+    migrations: {
+      dir: "src/prisma/migrations",
+    },
+  }),
 });

@@ -1,16 +1,16 @@
 // Controller for channels where only images may be sent
 
-import { PrismaClient } from "../prisma/generated/client";
 import * as Discord from "discord.js";
 import * as Builders from "@discordjs/builders";
 
 import { CommandDescriptor } from "../bot.d";
 import * as utils from "./utils";
 import logger from "../logger";
+import type { DbClient } from "../db";
 
 export async function handleMessage(
 	message: Discord.Message,
-	prisma: PrismaClient,
+	db: DbClient,
 	galleries?: Discord.Snowflake[],
 ): Promise<boolean> {
 	if (
@@ -22,7 +22,7 @@ export async function handleMessage(
 
 	// TODO: cache this vv
 	if (galleries === undefined) {
-		galleries = await utils.fetchGalleries(prisma);
+		galleries = await utils.fetchGalleries(db);
 	}
 
 	if (galleries.includes(message.channelId)) {
@@ -61,7 +61,7 @@ export async function handleMessage(
 }
 
 export async function parseExistingMessages(
-	prisma: PrismaClient,
+	db: DbClient,
 	channels: (Discord.TextChannel | Discord.ThreadChannel)[],
 ): Promise<number> {
 	let count = 0;
@@ -71,7 +71,7 @@ export async function parseExistingMessages(
 
 			for (const [_id, message] of messages) {
 				try {
-					if (await handleMessage(message, prisma, [channel.id])) {
+					if (await handleMessage(message, db, [channel.id])) {
 						count++;
 					}
 				} catch (e) {
@@ -137,13 +137,9 @@ export function provideCommands(): CommandDescriptor[] {
 	];
 }
 
-async function updateGalleries(
-	prisma: PrismaClient,
-	newVal: Discord.Snowflake[],
-) {
+async function updateGalleries(db: DbClient, newVal: Discord.Snowflake[]) {
 	const value = newVal.join(",");
-	await prisma.config.upsert({
-		where: { key: "gallery_channels" },
+	await db.orm.public.Config.upsert({
 		update: { value },
 		create: {
 			key: "gallery_channels",
@@ -154,9 +150,9 @@ async function updateGalleries(
 
 export async function handleCommand(
 	interaction: Discord.ChatInputCommandInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
-	const galleries = await utils.fetchGalleries(prisma);
+	const galleries = await utils.fetchGalleries(db);
 
 	switch (interaction.options.getSubcommand()) {
 		case "add": {
@@ -173,7 +169,7 @@ export async function handleCommand(
 				} else {
 					logger.info({ channel }, "Added a gallery channel");
 					galleries.push(channel);
-					await updateGalleries(prisma, galleries);
+					await updateGalleries(db, galleries);
 					await interaction.editReply(
 						utils.CheckMarkEmoji + "Gallery successfully added.",
 					);
@@ -199,7 +195,7 @@ export async function handleCommand(
 					);
 				} else {
 					await updateGalleries(
-						prisma,
+						db,
 						galleries.filter((c) => c != channel),
 					);
 					logger.info({ channel }, "Removed a gallery channel");
@@ -249,7 +245,7 @@ export async function handleCommand(
 						channel as Discord.TextChannel | Discord.ThreadChannel,
 					];
 				}
-				const n = await parseExistingMessages(prisma, channels);
+				const n = await parseExistingMessages(db, channels);
 				logger.info(
 					{ channels },
 					"Cleaned %d messages from gallery channels",

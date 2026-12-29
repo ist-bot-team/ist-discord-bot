@@ -16,10 +16,10 @@ import {
 import * as Builders from "@discordjs/builders";
 import cron from "node-cron";
 
-import { PrismaClient, Poll } from "../prisma/generated/client";
 import { CommandDescriptor } from "../bot.d";
 import * as utils from "./utils";
 import logger from "../logger";
+import type { DbClient, Poll } from "../db";
 
 const POLL_ACTION_ROW = new ActionRowBuilder<ButtonBuilder>().addComponents([
 	new ButtonBuilder()
@@ -128,8 +128,8 @@ export const sendPollEmbed = async (
 
 export const schedulePolls = async (
 	client: Client,
-	prisma: PrismaClient,
-	polls: (Poll & { cron: string })[],
+	db: DbClient,
+	polls: Poll[],
 ): Promise<void> => {
 	await Promise.all(
 		polls.map(async (poll) => {
@@ -145,12 +145,10 @@ export const schedulePolls = async (
 				return;
 			}
 
-			cron.schedule(poll.cron, async () => {
+			cron.schedule(poll.cron!, async () => {
 				try {
 					// make sure it wasn't deleted / edited in the meantime
-					const p = await prisma.poll.findFirst({
-						where: { id: poll.id },
-					});
+					const p = await db.orm.public.Poll.first({ id: poll.id });
 					if (p !== null) {
 						await sendPollEmbed(p, channel as TextChannel);
 					}
@@ -164,16 +162,12 @@ export const schedulePolls = async (
 
 export const scheduleAllScheduledPolls = async (
 	client: Client,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> => {
 	await schedulePolls(
 		client,
-		prisma,
-		(await prisma.poll.findMany({
-			where: {
-				type: "scheduled",
-			},
-		})) as (Poll & { cron: string })[],
+		db,
+		await db.orm.public.Poll.where({ type: "scheduled" }).all(),
 	);
 };
 
@@ -244,7 +238,7 @@ export function provideCommands(): CommandDescriptor[] {
 
 export async function handleCommand(
 	interaction: ChatInputCommandInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
 	switch (interaction.options.getSubcommand()) {
 		case "add": {
@@ -254,18 +248,16 @@ export async function handleCommand(
 				const channel = interaction.options.getChannel("channel", true);
 				const cron = interaction.options.getString("schedule", false);
 
-				const poll = await prisma.poll.create({
-					data: {
-						id,
-						type: cron ? "scheduled" : "one-shot",
-						title,
-						cron,
-						channelId: channel.id,
-					},
+				const poll = await db.orm.public.Poll.create({
+					id,
+					type: cron ? "scheduled" : "one-shot",
+					title,
+					cron,
+					channelId: channel.id,
 				});
 
 				if (cron) {
-					await schedulePolls(interaction.client, prisma, [
+					await schedulePolls(interaction.client, db, [
 						poll as Poll & { cron: string },
 					]);
 				} else {
@@ -291,15 +283,15 @@ export async function handleCommand(
 			try {
 				const id = interaction.options.getString("id", true);
 
-				const p = (await prisma.poll.findFirst({
-					where: { id },
-				})) as Poll;
+				const p = (await db.orm.public.Poll.first({
+					id,
+				}))!;
 				const channel = (await interaction.client.channels.fetch(
 					p.channelId as Snowflake,
 				)) as TextChannel;
 				await unpinPoll(p, channel);
 
-				await prisma.poll.delete({ where: { id } });
+				await db.orm.public.Poll.where({ id }).deleteFirst();
 
 				logger.info({ id }, "Removed poll");
 				await interaction.editReply(
@@ -316,7 +308,7 @@ export async function handleCommand(
 		}
 		case "list": {
 			try {
-				const polls = await prisma.poll.findMany();
+				const polls = await db.orm.public.Poll.all();
 				await interaction.editReply({
 					embeds: [
 						new EmbedBuilder()
@@ -348,9 +340,7 @@ export async function handleCommand(
 			try {
 				const id = interaction.options.getString("id", true);
 
-				const poll = await prisma.poll.findFirst({
-					where: { id },
-				});
+				const poll = await db.orm.public.Poll.first({ id });
 
 				if (poll === null) {
 					await interaction.editReply(

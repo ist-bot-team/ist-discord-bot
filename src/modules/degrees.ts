@@ -1,5 +1,3 @@
-import { PrismaClient } from "../prisma/generated/client";
-
 import * as Discord from "discord.js";
 import * as Builders from "@discordjs/builders";
 
@@ -10,6 +8,7 @@ import * as courses from "./courses";
 import { OrphanChannel } from "./courses.d";
 import { ChannelType, PermissionFlagsBits } from "discord.js";
 import logger from "../logger";
+import type { DbClient } from "../db";
 
 const tierChoices = [
 	"None",
@@ -220,7 +219,7 @@ export function provideCommands(): CommandDescriptor[] {
 }
 
 export async function createDegree(
-	prisma: PrismaClient,
+	db: DbClient,
 	guild: Discord.Guild,
 	acronym: string,
 	role: Discord.Role,
@@ -349,36 +348,30 @@ export async function createDegree(
 		}
 	}
 
-	await prisma.degree.create({
-		data: {
-			fenixId: shortDegree.id,
-			acronym,
-			name: shortDegree.name,
-			roleId: role.id,
-			tier,
-			degreeTextChannelId: degreeTextChannel
-				? degreeTextChannel.id
-				: null,
-			degreeVoiceChannelId: degreeVoiceChannel
-				? degreeVoiceChannel.id
-				: null,
-			announcementsChannelId: announcementsChannel
-				? announcementsChannel.id
-				: null,
-			courseSelectionChannelId: courseSelectionChannel
-				? courseSelectionChannel.id
-				: null,
-		},
+	await db.orm.public.Degree.create({
+		fenixId: shortDegree.id,
+		acronym,
+		name: shortDegree.name,
+		roleId: role.id,
+		tier,
+		degreeTextChannelId: degreeTextChannel ? degreeTextChannel.id : null,
+		degreeVoiceChannelId: degreeVoiceChannel ? degreeVoiceChannel.id : null,
+		announcementsChannelId: announcementsChannel
+			? announcementsChannel.id
+			: null,
+		courseSelectionChannelId: courseSelectionChannel
+			? courseSelectionChannel.id
+			: null,
 	});
 
-	await courses.importCoursesFromDegree(prisma, shortDegree.id);
+	await courses.importCoursesFromDegree(db, shortDegree.id);
 
-	return await courses.refreshCourses(prisma, guild);
+	return await courses.refreshCourses(db, guild);
 }
 
 export async function handleCommand(
 	interaction: Discord.ChatInputCommandInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
 	if (!interaction.guild) return;
 
@@ -387,7 +380,7 @@ export async function handleCommand(
 			try {
 				const acronym = interaction.options.getString("acronym", true);
 				const result = await createDegree(
-					prisma,
+					db,
 					interaction.guild,
 					acronym,
 					interaction.options.getRole("role", true) as Discord.Role,
@@ -435,7 +428,7 @@ export async function handleCommand(
 		}
 		case "list": {
 			try {
-				const degrees = await prisma.degree.findMany();
+				const degrees = await db.orm.public.Degree.all();
 
 				await interaction.editReply({
 					embeds: [
@@ -466,9 +459,9 @@ export async function handleCommand(
 			try {
 				const acronym = interaction.options.getString("acronym", true);
 
-				const degree = await prisma.degree.findFirst({
-					where: { acronym },
-				});
+				const degree = await db.orm.public.Degree.where({
+					acronym,
+				}).first();
 
 				if (degree === null) {
 					await interaction.editReply(
@@ -551,7 +544,7 @@ export async function handleCommand(
 			try {
 				const acronym = interaction.options.getString("acronym", true);
 
-				await prisma.degree.delete({ where: { acronym } });
+				await db.orm.public.Degree.where({ acronym }).deleteFirst();
 
 				logger.info({ acronym }, "Deleted a degree");
 				await interaction.editReply(
@@ -571,9 +564,8 @@ export async function handleCommand(
 				const acronym = interaction.options.getString("acronym", true);
 				const newName = interaction.options.getString("new-name", true);
 
-				await prisma.degree.update({
-					where: { acronym },
-					data: { name: newName },
+				await db.orm.public.Degree.where({ acronym }).updateFirst({
+					name: newName,
 				});
 
 				logger.info({ acronym, newName }, "Renamed a degree");
@@ -595,9 +587,8 @@ export async function handleCommand(
 				const acronym = interaction.options.getString("acronym", true);
 				const newRole = interaction.options.getRole("new-role", true);
 
-				await prisma.degree.update({
-					where: { acronym },
-					data: { roleId: newRole.id },
+				await db.orm.public.Degree.where({ acronym }).updateFirst({
+					roleId: newRole.id,
 				});
 
 				logger.info({ acronym, newRole }, "Set role of degree");
@@ -625,9 +616,8 @@ export async function handleCommand(
 					return;
 				}
 
-				await prisma.degree.update({
-					where: { acronym },
-					data: { tier: numTier },
+				await db.orm.public.Degree.where({ acronym }).updateFirst({
+					tier: numTier,
 				});
 
 				logger.info(
@@ -691,9 +681,8 @@ export async function handleCommand(
 					return;
 				}
 
-				await prisma.degree.update({
-					where: { acronym },
-					data: { [key]: newChannel.id },
+				await db.orm.public.Degree.where({ acronym }).updateFirst({
+					[key]: newChannel.id,
 				});
 
 				logger.info({ acronym, channelType, newChannel });
@@ -720,11 +709,11 @@ export async function handleCommand(
 				let degrees = [];
 
 				if (acronym == null) {
-					degrees = await prisma.degree.findMany();
+					degrees = await db.orm.public.Degree.all();
 				} else {
-					const degree = await prisma.degree.findUnique({
-						where: { acronym },
-					});
+					const degree = await db.orm.public.Degree.where({
+						acronym,
+					}).first();
 					if (!degree) {
 						await interaction.editReply(
 							utils.XEmoji + `Degree \`${acronym}\` not found!`,
@@ -737,7 +726,7 @@ export async function handleCommand(
 
 				for (const degree of degrees) {
 					await courses.importCoursesFromDegree(
-						prisma,
+						db,
 						degree.fenixId,
 						deleteOrphans,
 					);
