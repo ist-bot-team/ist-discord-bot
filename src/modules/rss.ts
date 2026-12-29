@@ -3,44 +3,34 @@ import Discord, {
 	HexColorString,
 	SendableChannels,
 } from "discord.js";
-import { Course, Degree, PrismaClient } from "../prisma/generated/client";
 import cron from "node-cron";
 import TurndownService from "turndown";
 
 import * as FenixAPI from "./fenix";
 import * as FenixTypings from "./fenix.d";
 import logger from "../logger";
+import type { DbClient, DegreeCourseWithAll } from "../db";
 
 const turndownService = new TurndownService();
 
-export function scheduleRSSFeedJob(
-	prisma: PrismaClient,
-	client: Discord.Client,
-): void {
-	cron.schedule("*/2 * * * *", runRSSFeedJob(prisma, client));
+export function scheduleRSSFeedJob(db: DbClient, client: Discord.Client): void {
+	cron.schedule("*/2 * * * *", runRSSFeedJob(db, client));
 }
 
 export function runRSSFeedJob(
-	prisma: PrismaClient,
+	db: DbClient,
 	client: Discord.Client,
 ): () => Promise<void> {
 	return async function () {
-		const degreeCourse = await prisma.degreeCourse.findMany({
-			select: {
-				id: true,
-				announcementsFeedUrl: true,
-				feedLastUpdated: true,
-				color: true,
-				degree: true,
-				course: true,
-			},
-		});
+		const degreeCourse = await db.orm.public.DegreeCourse.include("degree")
+			.include("course")
+			.all();
 
 		degreeCourse
 			.filter((course) => !!course.announcementsFeedUrl)
 			.forEach(async (course) => {
 				try {
-					await fetchRSSForCourse(course, prisma, client);
+					await fetchRSSForCourse(course, db, client);
 				} catch (e) {
 					logger.error(
 						{
@@ -55,18 +45,9 @@ export function runRSSFeedJob(
 	};
 }
 
-type DegreeCourse = {
-	degree: Degree;
-	course: Course;
-	announcementsFeedUrl: string | null;
-	feedLastUpdated: Date;
-	color: string | null;
-	id: string;
-};
-
 async function fetchRSSForCourse(
-	course: DegreeCourse,
-	prisma: PrismaClient,
+	course: DegreeCourseWithAll,
+	db: DbClient,
 	client: Discord.Client,
 ): Promise<void> {
 	const degreeChannel = await client.channels.fetch(
@@ -86,15 +67,14 @@ async function fetchRSSForCourse(
 
 	if (announcements.length > 0) {
 		const date = new Date(announcements.pop()?.pubDate || ".");
-		await prisma.degreeCourse.update({
-			where: { id: course.id },
-			data: { feedLastUpdated: date },
+		await db.orm.public.DegreeCourse.where({ id: course.id }).updateFirst({
+			feedLastUpdated: date,
 		});
 	}
 }
 
 async function sendAnnouncementMessage(
-	course: DegreeCourse,
+	course: DegreeCourseWithAll,
 	channel: SendableChannels,
 	announcement: FenixTypings.RSSCourseAnnouncement,
 ) {

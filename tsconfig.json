@@ -1,7 +1,10 @@
 {
-	"extends": "@tsconfig/node24/tsconfig.json",
+	"extends": "@tsconfig/node26/tsconfig.json",
 
 	"compilerOptions": {
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
+		"resolveJsonModule": true,
 		"rootDir": "src",
 		"outDir": "dist",
 		"removeComments": true,
@@ -10,5 +13,5 @@
 	},
 
 	"include": ["src/**/*"],
-	"exclude": ["node_modules", "dist"]
+	"exclude": ["node_modules", "dist", "src/prisma/migrations"]
 }

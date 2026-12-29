@@ -1,0 +1,1171 @@
+{
+	"formatVersion": 1,
+	"targetFamily": "sql",
+	"target": "postgres",
+	"profileHash": "920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7",
+	"roots": {
+		"config": {
+			"model": "Config",
+			"namespace": "public"
+		},
+		"course_role_selection_messages": {
+			"model": "CourseRoleSelectionMessage",
+			"namespace": "public"
+		},
+		"courses": {
+			"model": "Course",
+			"namespace": "public"
+		},
+		"degree_courses": {
+			"model": "DegreeCourse",
+			"namespace": "public"
+		},
+		"degrees": {
+			"model": "Degree",
+			"namespace": "public"
+		},
+		"leaderboard_entries": {
+			"model": "LeaderboardEntry",
+			"namespace": "public"
+		},
+		"polls": {
+			"model": "Poll",
+			"namespace": "public"
+		},
+		"role_group_options": {
+			"model": "RoleGroupOption",
+			"namespace": "public"
+		},
+		"role_groups": {
+			"model": "RoleGroup",
+			"namespace": "public"
+		}
+	},
+	"domain": {
+		"namespaces": {
+			"public": {
+				"models": {
+					"Config": {
+						"fields": {
+							"key": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"value": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {},
+						"storage": {
+							"fields": {
+								"key": {
+									"column": "key"
+								},
+								"value": {
+									"column": "value"
+								}
+							},
+							"namespaceId": "public",
+							"table": "config"
+						}
+					},
+					"Course": {
+						"fields": {
+							"acronym": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"channelId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"displayAcronym": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"hideChannel": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/bool@1",
+									"kind": "scalar"
+								}
+							},
+							"name": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"roleId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"perDegreeImplementations": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["acronym"],
+									"targetFields": ["courseAcronym"]
+								},
+								"to": {
+									"model": "DegreeCourse",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"acronym": {
+									"column": "acronym"
+								},
+								"channelId": {
+									"column": "channel_id"
+								},
+								"displayAcronym": {
+									"column": "display_acronym"
+								},
+								"hideChannel": {
+									"column": "hide_channel"
+								},
+								"name": {
+									"column": "name"
+								},
+								"roleId": {
+									"column": "role_id"
+								}
+							},
+							"namespaceId": "public",
+							"table": "courses"
+						}
+					},
+					"CourseRoleSelectionMessage": {
+						"fields": {
+							"injectedRoleGroupId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"messageId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {},
+						"storage": {
+							"fields": {
+								"injectedRoleGroupId": {
+									"column": "injected_role_group_id"
+								},
+								"messageId": {
+									"column": "message_id"
+								}
+							},
+							"namespaceId": "public",
+							"table": "course_role_selection_messages"
+						}
+					},
+					"Degree": {
+						"fields": {
+							"acronym": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"announcementsChannelId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"courseSelectionChannelId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"degreeTextChannelId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"degreeVoiceChannelId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"fenixId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"name": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"roleId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"tier": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/int4@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"courses": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["fenixId"],
+									"targetFields": ["degreeFenixId"]
+								},
+								"to": {
+									"model": "DegreeCourse",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"acronym": {
+									"column": "acronym"
+								},
+								"announcementsChannelId": {
+									"column": "announcements_channel_id"
+								},
+								"courseSelectionChannelId": {
+									"column": "course_selection_channel_id"
+								},
+								"degreeTextChannelId": {
+									"column": "degree_text_channel_id"
+								},
+								"degreeVoiceChannelId": {
+									"column": "degree_voice_channel_id"
+								},
+								"fenixId": {
+									"column": "fenix_id"
+								},
+								"name": {
+									"column": "name"
+								},
+								"roleId": {
+									"column": "role_id"
+								},
+								"tier": {
+									"column": "tier"
+								}
+							},
+							"namespaceId": "public",
+							"table": "degrees"
+						}
+					},
+					"DegreeCourse": {
+						"fields": {
+							"announcementsFeedUrl": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"color": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"courseAcronym": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"degreeFenixId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"feedLastUpdated": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamp-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"semester": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/int4@1",
+									"kind": "scalar"
+								}
+							},
+							"year": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/int4@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"course": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["courseAcronym"],
+									"targetFields": ["acronym"]
+								},
+								"to": {
+									"model": "Course",
+									"namespace": "public"
+								}
+							},
+							"degree": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["degreeFenixId"],
+									"targetFields": ["fenixId"]
+								},
+								"to": {
+									"model": "Degree",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"announcementsFeedUrl": {
+									"column": "announcements_feed_url"
+								},
+								"color": {
+									"column": "color"
+								},
+								"courseAcronym": {
+									"column": "course_acronym"
+								},
+								"degreeFenixId": {
+									"column": "degree_fenix_id"
+								},
+								"feedLastUpdated": {
+									"column": "feed_last_updated"
+								},
+								"id": {
+									"column": "id"
+								},
+								"semester": {
+									"column": "semester"
+								},
+								"year": {
+									"column": "year"
+								}
+							},
+							"namespaceId": "public",
+							"table": "degree_courses"
+						}
+					},
+					"LeaderboardEntry": {
+						"fields": {
+							"characterCount": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/int4@1",
+									"kind": "scalar"
+								}
+							},
+							"userId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {},
+						"storage": {
+							"fields": {
+								"characterCount": {
+									"column": "character_count"
+								},
+								"userId": {
+									"column": "user_id"
+								}
+							},
+							"namespaceId": "public",
+							"table": "leaderboard_entries"
+						}
+					},
+					"Poll": {
+						"fields": {
+							"channelId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"cron": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"title": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"type": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {},
+						"storage": {
+							"fields": {
+								"channelId": {
+									"column": "channel_id"
+								},
+								"cron": {
+									"column": "cron"
+								},
+								"id": {
+									"column": "id"
+								},
+								"title": {
+									"column": "title"
+								},
+								"type": {
+									"column": "type"
+								}
+							},
+							"namespaceId": "public",
+							"table": "polls"
+						}
+					},
+					"RoleGroup": {
+						"fields": {
+							"channelId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"maxValues": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/int4@1",
+									"kind": "scalar"
+								}
+							},
+							"message": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"messageId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"minValues": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/int4@1",
+									"kind": "scalar"
+								}
+							},
+							"mode": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"placeholder": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"options": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["roleGroupId"]
+								},
+								"to": {
+									"model": "RoleGroupOption",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"channelId": {
+									"column": "channel_id"
+								},
+								"id": {
+									"column": "id"
+								},
+								"maxValues": {
+									"column": "max_values"
+								},
+								"message": {
+									"column": "message"
+								},
+								"messageId": {
+									"column": "message_id"
+								},
+								"minValues": {
+									"column": "min_values"
+								},
+								"mode": {
+									"column": "mode"
+								},
+								"placeholder": {
+									"column": "placeholder"
+								}
+							},
+							"namespaceId": "public",
+							"table": "role_groups"
+						}
+					},
+					"RoleGroupOption": {
+						"fields": {
+							"description": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"emoji": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"label": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"roleGroupId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"value": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"RoleGroup": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["roleGroupId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "RoleGroup",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"description": {
+									"column": "description"
+								},
+								"emoji": {
+									"column": "emoji"
+								},
+								"label": {
+									"column": "label"
+								},
+								"roleGroupId": {
+									"column": "role_group_id"
+								},
+								"value": {
+									"column": "value"
+								}
+							},
+							"namespaceId": "public",
+							"table": "role_group_options"
+						}
+					}
+				}
+			}
+		}
+	},
+	"storage": {
+		"namespaces": {
+			"public": {
+				"entries": {
+					"table": {
+						"config": {
+							"columns": {
+								"key": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"value": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["key"]
+							},
+							"uniques": []
+						},
+						"course_role_selection_messages": {
+							"columns": {
+								"injected_role_group_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"message_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["injected_role_group_id"]
+							},
+							"uniques": []
+						},
+						"courses": {
+							"columns": {
+								"acronym": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"channel_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"display_acronym": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"hide_channel": {
+									"codecId": "pg/bool@1",
+									"dataType": "pg/bool",
+									"default": {
+										"kind": "literal",
+										"value": false
+									},
+									"nullable": false
+								},
+								"name": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"role_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [
+								{
+									"columns": ["channel_id"],
+									"name": "courses_channel_id_key",
+									"unique": true
+								},
+								{
+									"columns": ["display_acronym"],
+									"name": "courses_display_acronym_key",
+									"unique": true
+								},
+								{
+									"columns": ["role_id"],
+									"name": "courses_role_id_key",
+									"unique": true
+								}
+							],
+							"primaryKey": {
+								"columns": ["acronym"]
+							},
+							"uniques": []
+						},
+						"degree_courses": {
+							"columns": {
+								"announcements_feed_url": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"color": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"course_acronym": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"degree_fenix_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"feed_last_updated": {
+									"codecId": "pg/timestamp-date@1",
+									"dataType": "pg/timestamp",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"semester": {
+									"codecId": "pg/int4@1",
+									"dataType": "pg/int4",
+									"nullable": false
+								},
+								"year": {
+									"codecId": "pg/int4@1",
+									"dataType": "pg/int4",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [
+								{
+									"onDelete": "cascade",
+									"onUpdate": "cascade",
+									"source": {
+										"columns": ["course_acronym"],
+										"namespaceId": "public",
+										"tableName": "degree_courses"
+									},
+									"target": {
+										"columns": ["acronym"],
+										"namespaceId": "public",
+										"tableName": "courses"
+									}
+								},
+								{
+									"onDelete": "cascade",
+									"onUpdate": "cascade",
+									"source": {
+										"columns": ["degree_fenix_id"],
+										"namespaceId": "public",
+										"tableName": "degree_courses"
+									},
+									"target": {
+										"columns": ["fenix_id"],
+										"namespaceId": "public",
+										"tableName": "degrees"
+									}
+								}
+							],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": []
+						},
+						"degrees": {
+							"columns": {
+								"acronym": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"announcements_channel_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"course_selection_channel_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"degree_text_channel_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"degree_voice_channel_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"fenix_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"name": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"role_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"tier": {
+									"codecId": "pg/int4@1",
+									"dataType": "pg/int4",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [
+								{
+									"columns": ["acronym"],
+									"name": "degrees_acronym_key",
+									"unique": true
+								},
+								{
+									"columns": ["name"],
+									"name": "degrees_name_key",
+									"unique": true
+								}
+							],
+							"primaryKey": {
+								"columns": ["fenix_id"]
+							},
+							"uniques": []
+						},
+						"leaderboard_entries": {
+							"columns": {
+								"character_count": {
+									"codecId": "pg/int4@1",
+									"dataType": "pg/int4",
+									"nullable": false
+								},
+								"user_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["user_id"]
+							},
+							"uniques": []
+						},
+						"polls": {
+							"columns": {
+								"channel_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"cron": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"title": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"type": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": []
+						},
+						"role_group_options": {
+							"columns": {
+								"description": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"emoji": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"label": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"role_group_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"value": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [
+								{
+									"onDelete": "cascade",
+									"onUpdate": "cascade",
+									"source": {
+										"columns": ["role_group_id"],
+										"namespaceId": "public",
+										"tableName": "role_group_options"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "role_groups"
+									}
+								}
+							],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["value"]
+							},
+							"uniques": []
+						},
+						"role_groups": {
+							"columns": {
+								"channel_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"max_values": {
+									"codecId": "pg/int4@1",
+									"dataType": "pg/int4",
+									"nullable": true
+								},
+								"message": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"message_id": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": true
+								},
+								"min_values": {
+									"codecId": "pg/int4@1",
+									"dataType": "pg/int4",
+									"nullable": true
+								},
+								"mode": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"placeholder": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": []
+						}
+					}
+				},
+				"id": "public",
+				"kind": "postgres-schema"
+			}
+		},
+		"storageHash": "3beaf995308aa6074a7ded5ccb4e9edd0367f55732dfbae5430499a7f5f798c5"
+	},
+	"execution": {
+		"executionHash": "3038bcf9a8496bb9181c2551d065f39d06ce1e91d14c4128d9b96dfd216d4fd3",
+		"mutations": {
+			"defaults": [
+				{
+					"onCreate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"ref": {
+						"entry": "degree_courses",
+						"field": "feed_last_updated",
+						"namespace": "public"
+					}
+				}
+			]
+		}
+	},
+	"requiredCapabilities": [
+		"conn.interactiveTransactions",
+		"db.checkConstraint",
+		"db.defaultInInsert",
+		"db.distinctOn",
+		"db.forKeyShare",
+		"db.forNoKeyUpdate",
+		"db.forShare",
+		"db.forUpdate",
+		"db.fullJoin",
+		"db.indexNullsOrder",
+		"db.insertOnConflictSkip",
+		"db.insertOnConflictTarget",
+		"db.insertOnConflictWithoutTarget",
+		"db.jsonAgg",
+		"db.jsonAggWithoutTruncation",
+		"db.lateral",
+		"db.lockNowait",
+		"db.lockOf",
+		"db.lockSkipLocked",
+		"db.outerReferencesInDerivedTables",
+		"db.returning",
+		"db.rightJoin",
+		"db.scalarList"
+	],
+	"extensions": {},
+	"meta": {},
+	"_generated": {
+		"warning": "⚠️  GENERATED FILE - DO NOT EDIT",
+		"message": "This file is automatically generated by \"prisma contract emit\".",
+		"regenerate": "To regenerate, run: prisma contract emit"
+	}
+}

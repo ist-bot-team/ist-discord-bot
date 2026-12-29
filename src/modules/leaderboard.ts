@@ -1,7 +1,5 @@
 // Guild leaderboard of users sorted by characters sent
 
-import { PrismaClient, LeaderboardEntry } from "../prisma/generated/client";
-
 import * as Discord from "discord.js";
 import * as Builders from "@discordjs/builders";
 
@@ -10,6 +8,8 @@ import { CommandDescriptor } from "../bot.d";
 import * as utils from "./utils";
 import { ThenArg } from "./utils.d";
 import logger from "../logger";
+import type { DbClient, LeaderboardEntry } from "../db";
+import { all } from "@prisma/orm-family-sql/orm-client";
 
 const MAX_PEOPLE = 50;
 
@@ -81,19 +81,19 @@ export async function getUsersCharacterCount(
 export async function sendLeaderboard(
 	sendChannel: Discord.TextChannel | Discord.ThreadChannel,
 	period: string,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<[number, number, Discord.BaseChannel[], number, Discord.Snowflake]> {
 	const now = new Date().getTime();
 	const day = 1000 * 60 * 60 * 24;
 
 	const cacheStamp = ((i) => (i !== undefined ? new Date(i) : i))(
 		(
-			await prisma.config.findFirst({
-				where: { key: "leaderboard:cache_stamp" },
-			})
+			await db.orm.public.Config.whereUnique({
+				key: "leaderboard:cache_stamp",
+			}).first()
 		)?.value,
 	);
-	const cache = cacheStamp ? await prisma.leaderboardEntry.findMany() : [];
+	const cache = cacheStamp ? await db.orm.public.LeaderboardEntry.all() : [];
 
 	const cacheDate = new Date(now - 45 * day); // cache messages older than 45 days
 
@@ -131,26 +131,26 @@ export async function sendLeaderboard(
 			}
 		}
 
-		await prisma.$transaction([
-			prisma.config.upsert({
-				where: { key: "leaderboard:cache_stamp" },
+		await db.transaction(async (tx) => {
+			await tx.orm.public.Config.upsert({
 				update: { value: cacheDate.toISOString() },
 				create: {
 					key: "leaderboard:cache_stamp",
 					value: cacheDate.toISOString(),
 				},
-			}),
-			...cache.map((entry) =>
-				prisma.leaderboardEntry.upsert({
-					where: { userId: entry.userId },
-					update: { characterCount: entry.characterCount },
-					create: {
-						userId: entry.userId,
-						characterCount: entry.characterCount,
-					},
-				}),
-			),
-		]);
+			});
+			await Promise.all(
+				cache.map((entry) =>
+					tx.orm.public.LeaderboardEntry.upsert({
+						update: { characterCount: entry.characterCount },
+						create: {
+							userId: entry.userId,
+							characterCount: entry.characterCount,
+						},
+					}),
+				),
+			);
+		});
 	}
 
 	chars.sort((v1, v2, k1, k2) =>
@@ -240,7 +240,7 @@ export function provideCommands(): CommandDescriptor[] {
 
 export async function handleCommand(
 	interaction: Discord.ChatInputCommandInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
 	switch (interaction.options.getSubcommand()) {
 		case "send": {
@@ -263,7 +263,7 @@ export async function handleCommand(
 								interaction.channel as
 									Discord.TextChannel | Discord.ThreadChannel,
 								period,
-								prisma,
+								db,
 							),
 					)) as [number, ThenArg<ReturnType<typeof sendLeaderboard>>];
 				logger.info(
@@ -298,16 +298,16 @@ ${
 		}
 		case "clear-cache": {
 			try {
-				await prisma.leaderboardEntry.deleteMany(); // CAREFUL! deletes everything!
+				await db.orm.public.LeaderboardEntry.where(all()).deleteAll(); // CAREFUL! deletes everything!
 				const stamp = (
-					await prisma.config.delete({
-						where: { key: "leaderboard:cache_stamp" },
-					})
-				).value;
+					await db.orm.public.Config.where({
+						key: "leaderboard:cache_stamp",
+					}).deleteFirst()
+				)?.value;
 				logger.info("Cleared leaderboard cache");
 				await interaction.editReply(
 					utils.CheckMarkEmoji +
-						`Successfully reset cache; last stamp was ${stamp}`,
+						`Successfully reset cache; last stamp was ${stamp ?? "unknown"}`,
 				);
 			} catch (e) {
 				logger.error(e, "Error while clearing cache of leaderboard");

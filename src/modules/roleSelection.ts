@@ -1,10 +1,5 @@
 // Handler for role selection
 
-import {
-	PrismaClient,
-	RoleGroup,
-	RoleGroupOption,
-} from "../prisma/generated/client";
 import Discord, {
 	ButtonBuilder,
 	MessageFlags,
@@ -19,6 +14,7 @@ import * as utils from "./utils";
 import * as courses from "./courses";
 import { parseButtonStyle } from "../utils/buttonStyleUtils";
 import logger from "../logger";
+import type { DbClient, RoleGroup, RoleGroupOption } from "../db";
 
 const MAX_COMPONENTS_PER_ROW = 5;
 const MAX_ROWS_PER_MESSAGE = 5;
@@ -33,7 +29,7 @@ const injectedGroups: {
 	[groupId: string]: RoleGroup & {
 		options: RoleGroupOption[];
 		onSendCallback?: (
-			prisma: PrismaClient,
+			db: DbClient,
 			messageId: Discord.Snowflake,
 		) => Promise<void>;
 	};
@@ -43,14 +39,12 @@ const injectedGroups: {
 
 export async function sendRoleSelectionMessages(
 	client: Discord.Client,
-	prisma: PrismaClient,
+	db: DbClient,
 	editExisting = false,
 ): Promise<void> {
-	const groups = await prisma.roleGroup.findMany({
-		include: { options: true },
-	});
+	const groups = await db.orm.public.RoleGroup.include("options").all();
 
-	await injectGroups(prisma, groups);
+	await injectGroups(db, groups);
 
 	for (const group of groups) {
 		try {
@@ -166,14 +160,13 @@ export async function sendRoleSelectionMessages(
 
 					if (group.id.startsWith("__")) {
 						await injectedGroups[group.id]?.onSendCallback?.(
-							prisma,
+							db,
 							msg.id,
 						);
 					} else {
-						await prisma.roleGroup.update({
-							where: { id: group.id },
-							data: { messageId: msg.id },
-						});
+						await db.orm.public.RoleGroup.where({
+							id: group.id,
+						}).updateFirst({ messageId: msg.id });
 					}
 				}
 			}
@@ -188,19 +181,18 @@ export async function sendRoleSelectionMessages(
 }
 
 async function injectGroups(
-	prisma: PrismaClient,
+	db: DbClient,
 	groups: (RoleGroup & { options: RoleGroupOption[] })[],
 ) {
 	try {
-		await injectTouristGroup(prisma, groups);
-		(await courses.getRoleSelectionGroupsForInjection(prisma)).map(
+		await injectTouristGroup(db, groups);
+		(await courses.getRoleSelectionGroupsForInjection(db)).map(
 			(g) =>
 				groups.push(g) &&
 				(injectedGroups[g.id] = {
 					...g,
-					onSendCallback: async (prisma, messageId) => {
-						await prisma.courseRoleSelectionMessage.upsert({
-							where: { injectedRoleGroupId: g.id },
+					onSendCallback: async (db, messageId) => {
+						await db.orm.public.CourseRoleSelectionMessage.upsert({
 							update: { messageId },
 							create: { injectedRoleGroupId: g.id, messageId },
 						});
@@ -213,10 +205,10 @@ async function injectGroups(
 }
 
 async function injectTouristGroup(
-	prisma: PrismaClient,
+	db: DbClient,
 	groups: (RoleGroup & { options: RoleGroupOption[] })[],
 ) {
-	const getTouristConfig = getConfigFactory(prisma, "tourist");
+	const getTouristConfig = getConfigFactory(db, "tourist");
 
 	try {
 		const group = {
@@ -245,10 +237,9 @@ async function injectTouristGroup(
 		groups.push(group);
 		injectedGroups[TOURIST_GROUP_ID] = {
 			...group,
-			onSendCallback: async (prisma, messageId) => {
+			onSendCallback: async (db, messageId) => {
 				const key = "tourist:message_id";
-				await prisma.config.upsert({
-					where: { key },
+				await db.orm.public.Config.upsert({
 					create: { key, value: messageId },
 					update: { value: messageId },
 				});
@@ -263,9 +254,9 @@ async function handleRoleSelection(
 	groupId: string,
 	roles: Discord.GuildMemberRoleManager,
 	selectedRoles: string[],
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<boolean> {
-	const getTouristConfig = await getConfigFactory(prisma, "tourist");
+	const getTouristConfig = await getConfigFactory(db, "tourist");
 	const touristExclusive = (
 		(await getTouristConfig("exclusive_role_groups")) ?? "degree,year"
 	).split(","); // TODO: allow changing this config with commands
@@ -275,20 +266,18 @@ async function handleRoleSelection(
 			? [
 					...selectedRoles,
 					...(
-						await prisma.roleGroup.findMany({
-							where: {
-								OR: touristExclusive.map((e) => ({ id: e })),
-							},
-							include: { options: true },
-						})
+						await db.orm.public.RoleGroup.where((role) =>
+							role.id.in(touristExclusive),
+						)
+							.include("options")
+							.all()
 					).flatMap((g) => g.options.map((o) => o.value)),
 				]
 			: (
 					(
-						(await prisma.roleGroup.findFirst({
-							where: { id: groupId },
-							include: { options: true },
-						})) ?? injectedGroups[groupId]
+						(await db.orm.public.RoleGroup.where({ id: groupId })
+							.include("options")
+							.first()) ?? injectedGroups[groupId]
 					)?.options.map((o) => o.value) ?? []
 				).concat(
 					[
@@ -322,14 +311,14 @@ async function handleRoleSelection(
 
 export async function handleRoleSelectionMenu(
 	interaction: Discord.SelectMenuInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
 	await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
 	const groupId = interaction.customId.split(":")[1];
 	const roles = interaction.member?.roles as Discord.GuildMemberRoleManager;
 
-	if (await handleRoleSelection(groupId, roles, interaction.values, prisma)) {
+	if (await handleRoleSelection(groupId, roles, interaction.values, db)) {
 		await interaction.editReply(utils.CheckMarkEmoji + "Role applied.");
 	} else {
 		await interaction.editReply(utils.XEmoji + "Failed to apply role.");
@@ -338,7 +327,7 @@ export async function handleRoleSelectionMenu(
 // FIXME: these two (v & ^) are a bit humid
 export async function handleRoleSelectionButton(
 	interaction: Discord.ButtonInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
 	await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
@@ -353,7 +342,7 @@ export async function handleRoleSelectionButton(
 				courseSelectionChannelId,
 				roles,
 				selection,
-				prisma,
+				db,
 			);
 			await interaction.editReply(
 				utils.CheckMarkEmoji +
@@ -368,7 +357,7 @@ export async function handleRoleSelectionButton(
 				utils.XEmoji + "Failed to remove roles.",
 			);
 		}
-	} else if (await handleRoleSelection(groupId, roles, [selection], prisma)) {
+	} else if (await handleRoleSelection(groupId, roles, [selection], db)) {
 		await interaction.editReply(utils.CheckMarkEmoji + "Role applied.");
 	} else {
 		await interaction.editReply(utils.XEmoji + "Failed to apply role.");
@@ -713,7 +702,7 @@ function validMinAndMaxValues(minValues: number, maxValues: number): boolean {
 }
 
 async function createGroup(
-	prisma: PrismaClient,
+	db: DbClient,
 	id: string,
 	mode: string,
 	placeholder: string,
@@ -756,16 +745,14 @@ async function createGroup(
 		return [
 			true,
 			(
-				await prisma.roleGroup.create({
-					data: {
-						id,
-						mode,
-						placeholder,
-						message,
-						minValues,
-						maxValues,
-						channelId: channel.id,
-					},
+				await db.orm.public.RoleGroup.create({
+					id,
+					mode,
+					placeholder,
+					message,
+					minValues,
+					maxValues,
+					channelId: channel.id,
 				})
 			).id,
 		];
@@ -776,7 +763,7 @@ async function createGroup(
 }
 
 async function deleteGroup(
-	prisma: PrismaClient,
+	db: DbClient,
 	id: string,
 	confirm: string,
 ): Promise<true | string> {
@@ -789,7 +776,7 @@ async function deleteGroup(
 			return "Invalid id: must be snake_case";
 		}
 
-		await prisma.roleGroup.delete({ where: { id } });
+		await db.orm.public.RoleGroup.where({ id }).deleteFirst();
 
 		return true;
 	} catch (e) {
@@ -799,7 +786,7 @@ async function deleteGroup(
 }
 
 async function editGroup(
-	prisma: PrismaClient,
+	db: DbClient,
 	id: string,
 	name: string,
 	value: string,
@@ -819,9 +806,8 @@ async function editGroup(
 			return "Invalid mode: must be one of " + goodModes.join("/");
 		}
 
-		await prisma.roleGroup.update({
-			where: { id },
-			data: { [name]: value },
+		await db.orm.public.RoleGroup.where({ id }).updateFirst({
+			[name]: value,
 		});
 
 		return true;
@@ -832,7 +818,7 @@ async function editGroup(
 }
 
 async function setNumGroup(
-	prisma: PrismaClient,
+	db: DbClient,
 	id: string,
 	minValues: number,
 	maxValues: number,
@@ -846,9 +832,9 @@ async function setNumGroup(
 			return "Minimum and maximum number of options must be between 0 and 25 and min<=max";
 		}
 
-		await prisma.roleGroup.update({
-			where: { id },
-			data: { minValues, maxValues },
+		await db.orm.public.RoleGroup.where({ id }).updateFirst({
+			minValues,
+			maxValues,
 		});
 
 		return true;
@@ -862,7 +848,7 @@ async function setNumGroup(
 }
 
 async function moveGroup(
-	prisma: PrismaClient,
+	db: DbClient,
 	id: string,
 	channel: Discord.GuildChannel,
 ): Promise<true | string> {
@@ -875,9 +861,8 @@ async function moveGroup(
 			return "Invalid channel: must be a text channel";
 		}
 
-		await prisma.roleGroup.update({
-			where: { id },
-			data: { channelId: channel.id },
+		await db.orm.public.RoleGroup.where({ id }).updateFirst({
+			channelId: channel.id,
 		});
 
 		return true;
@@ -888,15 +873,14 @@ async function moveGroup(
 }
 
 async function viewGroup(
-	prisma: PrismaClient,
+	db: DbClient,
 	id: string,
 	guildId: string,
 ): Promise<Discord.InteractionEditReplyOptions | string> {
 	try {
-		const group = await prisma.roleGroup.findFirst({
-			where: { id },
-			include: { options: true },
-		});
+		const group = await db.orm.public.RoleGroup.where({ id })
+			.include("options")
+			.first();
 		if (group) {
 			const embed = new Discord.EmbedBuilder().setTitle(
 				"Role Group Information",
@@ -939,7 +923,7 @@ async function viewGroup(
 }
 
 async function addOption(
-	prisma: PrismaClient,
+	db: DbClient,
 	groupId: string,
 	label: string,
 	description: string,
@@ -951,22 +935,20 @@ async function addOption(
 			return "Invalid group id: must be snake_case";
 		}
 
-		const group = await prisma.roleGroup.findFirst({
-			where: { id: groupId },
-		});
+		const group = await db.orm.public.RoleGroup.where({
+			id: groupId,
+		}).first();
 
 		if (group === null) {
 			return "No group was found with that ID";
 		}
 
-		await prisma.roleGroupOption.create({
-			data: {
-				label,
-				description,
-				value: role.id,
-				emoji,
-				roleGroupId: group.id,
-			},
+		await db.orm.public.RoleGroupOption.create({
+			label,
+			description,
+			value: role.id,
+			emoji,
+			roleGroupId: group.id,
 		});
 
 		return true;
@@ -977,7 +959,7 @@ async function addOption(
 }
 
 async function removeOption(
-	prisma: PrismaClient,
+	db: DbClient,
 	groupId: string,
 	label: string,
 ): Promise<true | string> {
@@ -986,20 +968,18 @@ async function removeOption(
 			return "Invalid group id: must be snake_case";
 		}
 
-		const group = await prisma.roleGroup.findFirst({
-			where: { id: groupId },
-		});
+		const group = await db.orm.public.RoleGroup.where({
+			id: groupId,
+		}).first();
 
 		if (group === null) {
 			return "No group was found with that ID";
 		}
 
-		const possible = await prisma.roleGroupOption.findMany({
-			where: {
-				label,
-				roleGroupId: group.id,
-			},
-		});
+		const possible = await db.orm.public.RoleGroupOption.where({
+			label,
+			roleGroupId: group.id,
+		}).all();
 
 		if (possible.length < 1) {
 			return "No such option was found";
@@ -1007,9 +987,9 @@ async function removeOption(
 			return "Several options have this label; in the future a command to remove an option by its associated role (unique) may be added";
 		}
 
-		await prisma.roleGroupOption.delete({
-			where: { value: possible[0].value },
-		});
+		await db.orm.public.RoleGroupOption.where({
+			value: possible[0].value,
+		}).deleteFirst();
 
 		return true;
 	} catch (e) {
@@ -1024,7 +1004,7 @@ async function removeOption(
 // TODO: dry this a bit
 export async function handleCommand(
 	interaction: Discord.ChatInputCommandInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
 	const subCommandGroup = interaction.options.getSubcommandGroup();
 	const subCommand = interaction.options.getSubcommand();
@@ -1033,7 +1013,7 @@ export async function handleCommand(
 			switch (subCommand) {
 				case "create": {
 					const [succ, res] = await createGroup(
-						prisma,
+						db,
 						interaction.options.getString("id", true),
 						interaction.options.getString("mode", true),
 						interaction.options.getString("placeholder", true),
@@ -1068,7 +1048,7 @@ export async function handleCommand(
 				case "delete": {
 					const id = interaction.options.getString("id", true);
 					const res = await deleteGroup(
-						prisma,
+						db,
 						id,
 						interaction.options.getString("confirm-id", true),
 					);
@@ -1094,7 +1074,7 @@ export async function handleCommand(
 					const id = interaction.options.getString("id", true);
 					const name = interaction.options.getString("name", true);
 					const value = interaction.options.getString("value", true);
-					const res = await editGroup(prisma, id, name, value);
+					const res = await editGroup(db, id, name, value);
 
 					if (res === true) {
 						logger.info(
@@ -1121,7 +1101,7 @@ export async function handleCommand(
 					const id = interaction.options.getString("id", true);
 					const min = interaction.options.getInteger("min", true);
 					const max = interaction.options.getInteger("max", true);
-					const res = await setNumGroup(prisma, id, min, max);
+					const res = await setNumGroup(db, id, min, max);
 					if (res === true) {
 						logger.info(
 							{ id, min, max },
@@ -1149,7 +1129,7 @@ export async function handleCommand(
 						"channel",
 						true,
 					) as Discord.GuildChannel;
-					const res = await moveGroup(prisma, id, channel);
+					const res = await moveGroup(db, id, channel);
 					if (res === true) {
 						logger.info(
 							{ id, channel },
@@ -1174,7 +1154,7 @@ export async function handleCommand(
 				case "view": {
 					await interaction.editReply(
 						await viewGroup(
-							prisma,
+							db,
 							interaction.options.getString("id", true),
 							interaction.guildId as string,
 						),
@@ -1191,13 +1171,13 @@ export async function handleCommand(
 										"All available role groups are listed below with their `mode` field.",
 									)
 									.addFields(
-										(await prisma.roleGroup.findMany()).map(
-											(g) => ({
-												name: g.id,
-												value: g.mode,
-												inline: true,
-											}),
-										),
+										(
+											await db.orm.public.RoleGroup.all()
+										).map((g) => ({
+											name: g.id,
+											value: g.mode,
+											inline: true,
+										})),
 									),
 							],
 						});
@@ -1229,7 +1209,7 @@ export async function handleCommand(
 					) as Discord.Role;
 					const emoji = interaction.options.getString("emoji", false);
 					const res = await addOption(
-						prisma,
+						db,
 						groupId,
 						label,
 						description,
@@ -1262,7 +1242,7 @@ export async function handleCommand(
 						true,
 					);
 					const label = interaction.options.getString("label", true);
-					const res = await removeOption(prisma, groupId, label);
+					const res = await removeOption(db, groupId, label);
 					if (res === true) {
 						logger.info(
 							{ groupId, label },
@@ -1296,7 +1276,7 @@ export async function handleCommand(
 						);
 						await sendRoleSelectionMessages(
 							interaction.client,
-							prisma,
+							db,
 							editExisting,
 						);
 
@@ -1342,8 +1322,7 @@ export async function handleCommand(
 
 						const fqkey = `tourist:${field}`;
 
-						await prisma.config.upsert({
-							where: { key: fqkey },
+						await db.orm.public.Config.upsert({
 							update: { value },
 							create: { key: fqkey, value },
 						});
@@ -1375,8 +1354,7 @@ export async function handleCommand(
 
 						const fqkey = `tourist:channel_id`;
 
-						await prisma.config.upsert({
-							where: { key: fqkey },
+						await db.orm.public.Config.upsert({
 							update: { value: channel.id },
 							create: { key: fqkey, value: channel.id },
 						});
@@ -1402,8 +1380,7 @@ export async function handleCommand(
 
 						const fqkey = `tourist:role_id`;
 
-						await prisma.config.upsert({
-							where: { key: fqkey },
+						await db.orm.public.Config.upsert({
 							update: { value: role.id },
 							create: { key: fqkey, value: role.id },
 						});
@@ -1422,7 +1399,7 @@ export async function handleCommand(
 					break;
 				case "info":
 					try {
-						const getConfig = getConfigFactory(prisma, "tourist");
+						const getConfig = getConfigFactory(db, "tourist");
 						const message =
 							(await getConfig("message")) ?? "[UNSET]";
 						const label = (await getConfig("label")) ?? "[UNSET]";

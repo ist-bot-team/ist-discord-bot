@@ -1,21 +1,21 @@
 // Send welcome message to new users
 
-import { PrismaClient } from "../prisma/generated/client";
 import * as Discord from "discord.js";
 import * as Builders from "@discordjs/builders";
 
 import { CommandDescriptor } from "../bot.d";
 import * as utils from "./utils";
 import logger from "../logger";
+import type { DbClient } from "../db";
 
 async function getWelcomeChannel(
-	prisma: PrismaClient,
+	db: DbClient,
 	client: Discord.Client,
 ): Promise<Discord.TextChannel | null> {
 	const id = (
-		await prisma.config.findFirst({
-			where: { key: "welcome:channel_id" },
-		})
+		await db.orm.public.Config.where({
+			key: "welcome:channel_id",
+		}).first()
 	)?.value;
 	if (id === undefined) {
 		return null;
@@ -25,11 +25,11 @@ async function getWelcomeChannel(
 
 export async function handleGuildJoin(
 	member: Discord.GuildMember,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
-	const channel = await getWelcomeChannel(prisma, member.client);
+	const channel = await getWelcomeChannel(db, member.client);
 	const message = (
-		await prisma.config.findFirst({ where: { key: "welcome:message" } })
+		await db.orm.public.Config.where({ key: "welcome:message" }).first()
 	)?.value;
 	if (channel !== null && message != undefined) {
 		channel.send(message.replace(/\$USER/g, member.user.toString()));
@@ -74,7 +74,7 @@ export function provideCommands(): CommandDescriptor[] {
 
 export async function handleCommand(
 	interaction: Discord.ChatInputCommandInteraction,
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<void> {
 	try {
 		switch (interaction.options.getSubcommand()) {
@@ -88,8 +88,7 @@ export async function handleCommand(
 						utils.XEmoji + "Channel must be a text channel.",
 					);
 				} else {
-					await prisma.config.upsert({
-						where: { key: "welcome:channel_id" },
+					await db.orm.public.Config.upsert({
 						update: { value: channel.id },
 						create: {
 							key: "welcome:channel_id",
@@ -107,8 +106,7 @@ export async function handleCommand(
 			case "set-message": {
 				const message = interaction.options.getString("message", true);
 				const value = message.replace(/\\n/g, "\n");
-				await prisma.config.upsert({
-					where: { key: "welcome:message" },
+				await db.orm.public.Config.upsert({
 					update: { value },
 					create: { key: "welcome:message", value },
 				});
@@ -121,9 +119,9 @@ export async function handleCommand(
 			case "view": {
 				const getSetting = async (s: string) =>
 					(
-						await prisma.config.findFirst({
-							where: { key: `welcome:${s}` },
-						})
+						await db.orm.public.Config.where({
+							key: `welcome:${s}`,
+						}).first()
 					)?.value;
 				const message = (await getSetting("message")) ?? "[NONE]";
 				const channelId = await getSetting("channel");

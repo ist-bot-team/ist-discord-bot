@@ -1,3 +1,2 @@
 allowBuilds:
-  '@prisma/engines': false
-  prisma: false
+  esbuild: false

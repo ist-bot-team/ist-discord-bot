@@ -2,13 +2,13 @@
 
 import { performance } from "perf_hooks";
 
-import { PrismaClient } from "../prisma/generated/client";
 import * as Discord from "discord.js";
 
 import { MessageCollection } from "./utils.d";
 import { ApplicationCommandOptionType } from "discord.js";
 
 import logger from "../logger";
+import type { DbClient } from "../db";
 
 export const XEmoji = "❌ ";
 export const CheckMarkEmoji = "✅ ";
@@ -28,12 +28,12 @@ export async function timeFunction(
 }
 
 export function getConfigFactory(
-	prisma: PrismaClient,
+	db: DbClient,
 	scope: string,
 ): (key: string, throwIfMissing?: boolean) => Promise<string | undefined> {
 	return async (key: string, throwIfMissing?: boolean) => {
 		const result = (
-			await prisma.config.findFirst({ where: { key: `${scope}:${key}` } })
+			await db.orm.public.Config.where({ key: `${scope}:${key}` }).first()
 		)?.value;
 		if (throwIfMissing && result === undefined) {
 			throw new Error(`Missing config "${scope}:${key}"`);
@@ -66,10 +66,10 @@ export function durationString(time: number): string {
 }
 
 export async function fetchGalleries(
-	prisma: PrismaClient,
+	db: DbClient,
 ): Promise<Discord.Snowflake[]> {
 	return (
-		(await prisma.config.findFirst({ where: { key: "gallery_channels" } }))
+		(await db.orm.public.Config.where({ key: "gallery_channels" }).first())
 			?.value ?? ""
 	)
 		.split(",")
