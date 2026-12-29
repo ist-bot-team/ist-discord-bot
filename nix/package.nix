@@ -2,7 +2,7 @@
   fetchPnpmDeps,
   lib,
   makeWrapper,
-  nodejs,
+  nodejs_26,
   pnpmBuildHook,
   pnpmConfigHook,
   pnpm_11,
@@ -10,6 +10,7 @@
   ...
 }:
 let
+  nodejs = nodejs_26;
   pnpm = pnpm_11;
 in
 stdenvNoCC.mkDerivation (finalAttrs: {

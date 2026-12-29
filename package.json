@@ -15,7 +15,7 @@
 	"author": "IST Bot Team",
 	"license": "MIT",
 	"engines": {
-		"node": ">=24.0.0",
+		"node": ">=26.0.0",
 		"pnpm": ">=11.0.0 <13.0.0"
 	},
 	"dependencies": {
@@ -39,7 +39,7 @@
 	},
 	"devDependencies": {
 		"@tsconfig/node26": "^26.0.2",
-		"@types/node": "^24.6.2",
+		"@types/node": "^26.6.0",
 		"@types/node-cron": "^3.0.11",
 		"@types/turndown": "^5.0.5",
 		"@typescript-eslint/eslint-plugin": "^8.45.0",
