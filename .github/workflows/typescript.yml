@@ -24,6 +24,5 @@ jobs:
                   cache: "pnpm"
             - run: pnpm config set minimumReleaseAge 0
             - run: pnpm install --frozen-lockfile --ignore-scripts
-            - run: pnpm prisma generate
             - run: pnpm build
             - run: pnpm format:check
